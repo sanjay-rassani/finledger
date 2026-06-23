@@ -1,0 +1,39 @@
+# Semgrep SAST configuration (Req §9 Security Scanning in CI).
+#
+# CI runs the curated registry rulesets below in addition to this file:
+#   semgrep --config p/python --config p/django --config p/security-audit \
+#           --config p/secrets --config .semgrep.yml
+#
+# Project-specific guardrails that encode FinLedger invariants:
+rules:
+  - id: no-float-for-money
+    languages: [python]
+    severity: ERROR
+    message: >
+      Do not use float() in domain/financial code. Money must use
+      decimal.Decimal with ROUND_HALF_EVEN (ADR 002 / Req §7.1).
+    paths:
+      include:
+        - "backend/django_service/apps/ledger"
+        - "backend/django_service/apps/payments"
+        - "backend/django_service/apps/accounts"
+        - "backend/django_service/apps/budgets"
+        - "backend/django_service/apps/goals"
+      exclude:
+        - "*/tests/*"
+        - "*/migrations/*"
+    patterns:
+      - pattern: float(...)
+
+  - id: no-print-statements
+    languages: [python]
+    severity: WARNING
+    message: "Use the logging framework instead of print() in application code."
+    paths:
+      include:
+        - "backend/django_service/apps"
+      exclude:
+        - "*/tests/*"
+        - "*/management/commands/*"
+    patterns:
+      - pattern: print(...)

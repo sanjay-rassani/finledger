@@ -1,0 +1,15 @@
+[package]
+name = "finledger_engine"
+version = "0.1.0"
+edition = "2021"
+description = "Performance-critical calculation/risk engine for FinLedger (PyO3 + WASM)"
+license = "MIT"
+
+[lib]
+name = "finledger_engine"
+# cdylib -> Python extension via maturin/PyO3; rlib -> reuse in wasm build.
+crate-type = ["cdylib", "rlib"]
+
+# Dependencies (pyo3, wasm-bindgen) are wired up in Phase 3 (Checkpoint 3.2)
+# to keep the Phase 0 build surface minimal.
+[dependencies]

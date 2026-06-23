@@ -1,0 +1,18 @@
+# maturin build configuration for the PyO3 extension (Req §10.4).
+# Full PyO3 bindings are added in Phase 3 (Checkpoint 3.2).
+[build-system]
+requires = ["maturin>=1.5,<2.0"]
+build-backend = "maturin"
+
+[project]
+name = "finledger-engine"
+version = "0.1.0"
+description = "FinLedger performance-critical calculation/risk engine"
+requires-python = ">=3.12"
+classifiers = [
+    "Programming Language :: Rust",
+    "Programming Language :: Python :: Implementation :: CPython",
+]
+
+[tool.maturin]
+bindings = "pyo3"
