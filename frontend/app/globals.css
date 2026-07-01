@@ -1,0 +1,25 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  color-scheme: light;
+}
+
+body {
+  @apply bg-slate-50 text-slate-900 antialiased;
+}
+
+/* Visible focus indicator for keyboard users (WCAG 2.4.7). */
+:focus-visible {
+  outline: 3px solid theme("colors.brand.600");
+  outline-offset: 2px;
+}
+
+/* Skip link revealed on focus (WCAG 2.4.1). */
+.skip-link {
+  @apply sr-only;
+}
+.skip-link:focus {
+  @apply not-sr-only fixed left-4 top-4 z-50 rounded bg-brand-700 px-4 py-2 text-white;
+}

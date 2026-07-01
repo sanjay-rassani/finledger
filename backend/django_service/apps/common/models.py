@@ -14,9 +14,12 @@ so every bounded context inherits them consistently:
 from __future__ import annotations
 
 import uuid
+from typing import TypeVar
 
 from django.db import models
 from django.utils import timezone
+
+_M = TypeVar("_M", bound=models.Model)
 
 
 class UUIDModel(models.Model):
@@ -51,18 +54,18 @@ class VersionedModel(models.Model):
         abstract = True
 
 
-class SoftDeleteQuerySet(models.QuerySet[models.Model]):
-    def alive(self) -> SoftDeleteQuerySet:
+class SoftDeleteQuerySet(models.QuerySet[_M]):
+    def alive(self) -> SoftDeleteQuerySet[_M]:
         return self.filter(deleted_at__isnull=True)
 
-    def dead(self) -> SoftDeleteQuerySet:
+    def dead(self) -> SoftDeleteQuerySet[_M]:
         return self.filter(deleted_at__isnull=False)
 
 
-class SoftDeleteManager(models.Manager[models.Model]):
+class SoftDeleteManager(models.Manager[_M]):
     """Default manager that excludes soft-deleted rows (Req §7.8)."""
 
-    def get_queryset(self) -> SoftDeleteQuerySet:
+    def get_queryset(self) -> SoftDeleteQuerySet[_M]:
         return SoftDeleteQuerySet(self.model, using=self._db).filter(
             deleted_at__isnull=True
         )

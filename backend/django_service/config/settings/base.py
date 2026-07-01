@@ -74,6 +74,7 @@ DJANGO_APPS = [
 
 THIRD_PARTY_APPS = [
     "rest_framework",
+    "corsheaders",
 ]
 
 # Bounded contexts (Req §10.1). ``common`` holds shared base models/utilities.
@@ -90,6 +91,8 @@ LOCAL_APPS = [
     "apps.audit",
     "apps.permissions",
     "apps.exchange_rates",
+    "apps.outbox",
+    "apps.ops",
 ]
 
 INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
@@ -100,6 +103,7 @@ INSTALLED_APPS = DJANGO_APPS + THIRD_PARTY_APPS + LOCAL_APPS
 # ---------------------------------------------------------------------------
 MIDDLEWARE = [
     "django.middleware.security.SecurityMiddleware",
+    "corsheaders.middleware.CorsMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
     "django.middleware.csrf.CsrfViewMiddleware",
@@ -107,6 +111,14 @@ MIDDLEWARE = [
     "django.contrib.messages.middleware.MessageMiddleware",
     "django.middleware.clickjacking.XFrameOptionsMiddleware",
 ]
+
+# ---------------------------------------------------------------------------
+# CORS / CSRF for the SPA frontend (Req §13, ADR 003 session cookies)
+# ---------------------------------------------------------------------------
+FRONTEND_ORIGINS = env_list("FRONTEND_ORIGINS", ["http://localhost:3000"])
+CORS_ALLOWED_ORIGINS = FRONTEND_ORIGINS
+CORS_ALLOW_CREDENTIALS = True
+CSRF_TRUSTED_ORIGINS = FRONTEND_ORIGINS
 
 TEMPLATES = [
     {
@@ -214,10 +226,20 @@ REST_FRAMEWORK = {
     "DEFAULT_RENDERER_CLASSES": [
         "rest_framework.renderers.JSONRenderer",
     ],
-    # Cursor-based pagination (base64 cursor, default 25 / max 100) is added in
-    # Phase 1 (Checkpoint 1.12); left unset here to avoid a half-configured
-    # default paginator.
-    "DEFAULT_PAGINATION_CLASS": None,
+    # Cursor-based pagination (base64 cursor, default 25 / max 100) (Req §8.2).
+    "DEFAULT_PAGINATION_CLASS": "apps.common.api.pagination.CursorPagination",
+    # RFC 7807 problem+json errors (Req §8.1).
+    "EXCEPTION_HANDLER": "apps.common.api.errors.exception_handler",
+    # Rate limiting tiers (Req §8.4); applied per-view via throttle classes.
+    "DEFAULT_THROTTLE_RATES": {
+        "auth": "10/min",
+        "mfa": "5/min",
+        "read": "300/min",
+        "write": "60/min",
+        "payment": "10/min",
+        "admin": "30/min",
+        "webhook": "100/min",
+    },
 }
 
 
@@ -239,6 +261,29 @@ CELERY_RESULT_BACKEND = env("CELERY_RESULT_BACKEND", REDIS_URL)
 CELERY_TASK_ALWAYS_EAGER = env_bool("CELERY_TASK_ALWAYS_EAGER", False)
 CELERY_TIMEZONE = "UTC"
 CELERY_TASK_ACKS_LATE = True
+CELERY_TASK_REJECT_ON_WORKER_LOST = True
+CELERY_WORKER_PREFETCH_MULTIPLIER = 1
+CELERY_TASK_TRACK_STARTED = True
+
+# Periodic jobs (Req §5 outbox relay, §7.2 reconciliation).
+CELERY_BEAT_SCHEDULE = {
+    "outbox-poll": {
+        "task": "apps.outbox.tasks.poll_outbox",
+        "schedule": 5.0,
+    },
+    "reconcile-balances": {
+        "task": "apps.ledger.tasks.reconcile_all_accounts",
+        "schedule": 60.0 * 15,
+    },
+    "process-scheduled-payments": {
+        "task": "apps.payments.tasks.process_scheduled_payments",
+        "schedule": 60.0,
+    },
+    "refresh-exchange-rates": {
+        "task": "apps.exchange_rates.tasks.refresh_exchange_rates",
+        "schedule": 60.0 * 60,
+    },
+}
 
 
 # ---------------------------------------------------------------------------

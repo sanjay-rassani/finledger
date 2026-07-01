@@ -87,8 +87,8 @@ migrate: ## Apply migrations
 	$(MANAGE) migrate
 
 .PHONY: seed
-seed: ## Load demo/seed data
-	$(MANAGE) seed
+seed: ## Load demo/seed data (idempotent; dev only)
+	$(MANAGE) seed_demo
 
 .PHONY: superuser
 superuser: ## Create a Django superuser
@@ -135,5 +135,12 @@ test: ## Run the test suite with coverage
 	cd $(DJANGO_DIR) && DJANGO_SETTINGS_MODULE=config.settings.test \
 		$(CURDIR)/$(VENV)/bin/pytest --cov --cov-report=term-missing
 
+.PHONY: coverage-gates
+coverage-gates: ## Enforce per-module coverage gates (Req §12): payments/ledger >=90, auth >=85
+	cd $(DJANGO_DIR) && \
+		$(CURDIR)/$(VENV)/bin/coverage report --include="*/payments/*" --fail-under=90 && \
+		$(CURDIR)/$(VENV)/bin/coverage report --include="*/ledger/*" --fail-under=90 && \
+		$(CURDIR)/$(VENV)/bin/coverage report --include="*/users/*" --fail-under=85
+
 .PHONY: check
-check: lint typecheck test ## Run lint + typecheck + tests
+check: lint typecheck test coverage-gates ## Run lint + typecheck + tests + coverage gates

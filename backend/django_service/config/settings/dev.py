@@ -15,3 +15,7 @@ ALLOWED_HOSTS = env_list(
 # Relaxed cookie security so local HTTP works without TLS.
 SESSION_COOKIE_SECURE = False
 CSRF_COOKIE_SECURE = False
+
+# Print emails to the console in development.
+EMAIL_BACKEND = "django.core.mail.backends.console.EmailBackend"
+DEFAULT_FROM_EMAIL = "no-reply@finledger.local"

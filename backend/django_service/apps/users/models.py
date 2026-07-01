@@ -53,6 +53,8 @@ class User(AbstractBaseUser, PermissionsMixin):
         default=Status.PENDING_VERIFICATION,
     )
     mfa_enabled = models.BooleanField(default=False)
+    # TOTP shared secret (base32); set during enrollment (Req §9 MFA).
+    mfa_secret = models.CharField(max_length=64, blank=True, default="")
 
     # Optimistic locking (Req §7.6, §9).
     version = models.IntegerField(default=0)
